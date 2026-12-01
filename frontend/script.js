@@ -1,5 +1,5 @@
 
-const API_BASE_URL = "https://ev-charging-system-spl4.onrender.com";
+const API_BASE_URL = "https://rtp-project-group-6.onrender.com";
 
 // Display current date in Malaysia time
 document.getElementById("current-date").textContent =
