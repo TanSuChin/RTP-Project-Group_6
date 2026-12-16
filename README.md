@@ -345,8 +345,3 @@ The real application also uses `ExecutorService` in `DashboardServer`, database 
 7. **The deadlock demonstrations intentionally create a deadlock.** `LivenessProblemDemo` can leave its two non-daemon threads blocked until the process is terminated. Prefer the bounded detector in `TestConcurrentProgram.testDeadlock()` when demonstrating it.
 8. **Parallel processing is not guaranteed to be faster.** Results depend on workload, CPU resources, JVM warm-up and overhead.
 
-## Code navigation guide
-
-For the recommended file-by-file reading order, execution walkthrough, explanation of each Java class, and frontend-to-backend trace, see:
-
-**[Project Code Navigation Guide](docs/CODE_NAVIGATION_GUIDE.md)**
