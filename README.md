@@ -20,7 +20,6 @@ A Java-based real-time EV charging station management system with a live web das
 - [Deployment notes](#deployment-notes)
 - [Assignment requirement mapping](#assignment-requirement-mapping)
 - [Important implementation notes](#important-implementation-notes)
-- [Code navigation guide](docs/CODE_NAVIGATION_GUIDE.md)
 
 ## Project overview
 
