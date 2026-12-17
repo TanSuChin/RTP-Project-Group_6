@@ -311,7 +311,8 @@ public class QueueManager {
                             new ChargingTask(
                                     new Vehicle(vehicleId),
                                     new ChargingPoint(portId),
-                                    0
+                                    0,
+                                    Thread.MIN_PRIORITY
                             )
                     );
                 }

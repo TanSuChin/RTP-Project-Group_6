@@ -5,12 +5,13 @@ public class ChargingTask implements Runnable {
     private Vehicle vehicle;
     private ChargingPoint chargingPoint;
     private int initialProgress;
+    private int threadPriority;
 
     private static final int MAX_RETRIES = 5;
     private static final int RETRY_DELAY = 5000;
 
     public ChargingTask(Vehicle vehicle, ChargingPoint chargingPoint) {
-        this(vehicle, chargingPoint, 0);
+        this(vehicle, chargingPoint, 0, Thread.NORM_PRIORITY);
     }
 
     public ChargingTask(
@@ -18,9 +19,25 @@ public class ChargingTask implements Runnable {
             ChargingPoint chargingPoint,
             int initialProgress
     ) {
+        this(vehicle, chargingPoint, initialProgress, Thread.NORM_PRIORITY);
+    }
+
+    public ChargingTask(
+            Vehicle vehicle,
+            ChargingPoint chargingPoint,
+            int initialProgress,
+            int threadPriority
+    ) {
         this.vehicle = vehicle;
         this.chargingPoint = chargingPoint;
         this.initialProgress = Math.max(0, Math.min(initialProgress, 100));
+
+        if (threadPriority < Thread.MIN_PRIORITY ||
+                threadPriority > Thread.MAX_PRIORITY) {
+            throw new IllegalArgumentException("Invalid thread priority.");
+        }
+
+        this.threadPriority = threadPriority;
     }
 
     @Override
@@ -32,7 +49,24 @@ public class ChargingTask implements Runnable {
                         + " | Thread: " + Thread.currentThread().getName()
         );
 
+        Thread currentThread = Thread.currentThread();
+        int originalPriority = currentThread.getPriority();
+        boolean threadRegistered = false;
+
         try {
+
+            currentThread.setPriority(threadPriority);
+
+            ChargingMonitor.registerThread(
+                    vehicle.getVehicleId(),
+                    currentThread
+            );
+
+            threadRegistered = true;
+
+            System.out.println(
+                    "Thread Priority: " + currentThread.getPriority()
+            );
 
             for (int progress = initialProgress; progress <= 100; progress += 20) {
 
@@ -72,7 +106,8 @@ public class ChargingTask implements Runnable {
 
                 DashboardServer.submitChargingTask(
                         nextVehicle,
-                        chargingPoint
+                        chargingPoint,
+                        Thread.MIN_PRIORITY
                 );
             }
 
@@ -91,6 +126,15 @@ public class ChargingTask implements Runnable {
             );
 
             e.printStackTrace();
+        } finally {
+
+            if (threadRegistered) {
+                ChargingMonitor.unregisterThread(
+                        vehicle.getVehicleId()
+                );
+            }
+
+            currentThread.setPriority(originalPriority);
         }
     }
 

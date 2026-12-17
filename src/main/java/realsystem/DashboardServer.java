@@ -2,6 +2,7 @@ package realsystem;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
@@ -112,21 +113,91 @@ public class DashboardServer {
                 }
             });
 
-            recoverChargingSessions();
+            server.createContext("/api/threads", exchange -> {
 
-            java.util.List<ChargingTask> queuedTasks =
-                    QueueManager.startWaitingVehiclesOnAvailablePorts();
+                setCorsHeaders(exchange);
 
-            for (ChargingTask task : queuedTasks) {
-                chargingExecutor.submit(task);
+                if (exchange.getRequestMethod().equals("OPTIONS")) {
+                    exchange.sendResponseHeaders(204, -1);
+                    exchange.close();
+                    return;
+                }
+
+                if (!exchange.getRequestMethod().equals("GET")) {
+                    sendJson(
+                            exchange,
+                            405,
+                            Map.of("error", "Method not allowed")
+                    );
+                    return;
+                }
+
+                Map<String, Object> threadData = new LinkedHashMap<>();
+
+                threadData.put(
+                        "activeThreads",
+                        ChargingMonitor.getThreadStatuses()
+                );
+
+                threadData.put(
+                        "deadlockedThreads",
+                        ChargingMonitor.detectDeadlocks()
+                );
+
+                sendJson(exchange, 200, threadData);
+            });
+
+            AtomicReference<Exception> startupError = new AtomicReference<>();
+
+            Thread recoveryThread = new Thread(() -> {
+
+                try {
+                    System.out.println("Charging recovery thread started.");
+
+                    // Recover existing charging sessions.
+                    recoverChargingSessions();
+
+                    // Start waiting vehicles if ports are available.
+                    java.util.List<ChargingTask> queuedTasks =
+                            QueueManager.startWaitingVehiclesOnAvailablePorts();
+
+                    for (ChargingTask task : queuedTasks) {
+                        chargingExecutor.submit(task);
+                    }
+
+                    System.out.println("Charging recovery thread completed.");
+
+                } catch (Exception e) {
+                    startupError.set(e);
+                }
+
+            }, "charging-recovery-thread");
+
+            // Start the recovery thread.
+            recoveryThread.start();
+
+            // Main thread waits until recovery is completed.
+            try {
+                recoveryThread.join();
+
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw e;
             }
 
+            // Check whether startup recovery encountered an error.
+            if (startupError.get() != null) {
+                throw startupError.get();
+            }
+
+            // Start the server only after recovery is completed.
             server.start();
 
             System.out.println("==================================");
             System.out.println("EV Charging Dashboard API Started");
             System.out.println("Dashboard: http://localhost:8080/api/dashboard");
             System.out.println("Requests:  http://localhost:8080/api/requests");
+            System.out.println("Threads:   http://localhost:8080/api/threads");
             System.out.println("==================================");
 
         } catch (Exception e) {
@@ -442,7 +513,8 @@ public class DashboardServer {
                             new ChargingTask(
                                     vehicle,
                                     chargingPoint,
-                                    progress
+                                    progress,
+                                    Thread.MAX_PRIORITY
                             )
                     );
                 }
@@ -705,6 +777,16 @@ public class DashboardServer {
 
         chargingExecutor.submit(
                 new ChargingTask(vehicle, chargingPoint)
+        );
+    }
+
+    public static void submitChargingTask(
+            Vehicle vehicle,
+            ChargingPoint chargingPoint,
+            int priority
+    ) {
+        chargingExecutor.submit(
+                new ChargingTask(vehicle, chargingPoint, 0, priority)
         );
     }
 
