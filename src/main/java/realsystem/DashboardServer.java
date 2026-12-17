@@ -95,7 +95,7 @@ public class DashboardServer {
                                     + Thread.currentThread().getName()
                     );
 
-                    handleChargingRequest(exchange);
+                    StationController.processChargingRequest(exchange);
 
                 } catch (IllegalArgumentException e) {
 
@@ -226,7 +226,7 @@ public class DashboardServer {
     }
 
 
-    private static void sendJson(
+    public static void sendJson(
             HttpExchange exchange,
             int statusCode,
             Object responseData
@@ -242,7 +242,7 @@ public class DashboardServer {
     }
 
 
-    private static void handleChargingRequest(HttpExchange exchange)
+    public static void handleChargingRequest(HttpExchange exchange)
             throws Exception {
 
         JsonNode request = mapper.readTree(exchange.getRequestBody());
@@ -481,6 +481,7 @@ public class DashboardServer {
             SELECT vehicle_id, port_id, charging_progress
             FROM charging_sessions
             WHERE session_status = 'Charging'
+            AND charging_progress < 100
             ORDER BY port_id
             """;
 

@@ -183,7 +183,10 @@ public class ChargingTask implements Runnable {
                         vehicle.getVehicleId()
                                 + " database update failed. Attempt "
                                 + attempt + " of " + MAX_RETRIES
+                                + " | Reason: " + e.getMessage()
                 );
+
+                e.printStackTrace();
 
                 if (attempt == MAX_RETRIES) {
                     throw e;
