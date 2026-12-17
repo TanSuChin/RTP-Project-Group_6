@@ -1,3 +1,15 @@
+
+
+### Group Info: 
+**Group 6**
+| No. | Name  | Matric Number |
+| --- | --- | --- |
+| 1 |  Lee Zi Ling | 303885 | 
+| 2 |  Tan Su Chin | 304250 | 
+| 3 |  Ng Ji Nee | 304458 | 
+| 4 |  Yap Jun Hang | 305763| 
+| 5 |  Liu Pei Yun | 305887 | 
+
 # EV Charging Station Management System
 
 A Java-based real-time EV charging station management system with a live web dashboard. The application accepts charging requests, assigns compatible charging ports, places vehicles in a waiting queue when no suitable port is available, processes charging tasks concurrently, and records station activity in PostgreSQL.
