@@ -1,6 +1,5 @@
 ## STIWK3014 REAL-TIME PROGRAMMING _ GROUP PROJECT
 
-
 ### Group Info: 
 **Group 6**
 | No. | Name  | Matric Number |
@@ -12,6 +11,7 @@
 | 5 |  Liu Pei Yun | 305887 | 
 
 # EV Charging Station Management System
+**Live Demo:** [https://tansuchin.github.io/RTP-Project-Group_6/](https://tansuchin.github.io/RTP-Project-Group_6/)
 
 A Java-based real-time EV charging station management system with a live web dashboard. The application accepts charging requests, assigns compatible charging ports, places vehicles in a waiting queue when no suitable port is available, processes charging tasks concurrently, and records station activity in PostgreSQL.
 
