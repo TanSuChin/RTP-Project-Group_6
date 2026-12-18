@@ -15,10 +15,12 @@ public class StationController {
         boolean lockAcquired = false;
 
         try {
-            // Wait up to 10 seconds to acquire the lock
+
+            // Requirement (f): Acquire ReentrantLock
             lockAcquired = lockManager.tryLock(10, TimeUnit.SECONDS);
 
             if (!lockAcquired) {
+
                 System.out.println(
                         "Charging request could not acquire lock. Request timed out."
                 );
@@ -28,6 +30,7 @@ public class StationController {
                         503,
                         "{\"error\":\"Charging station is busy. Please try again.\"}"
                 );
+
                 return;
             }
 
@@ -36,7 +39,8 @@ public class StationController {
                             + Thread.currentThread().getName()
             );
 
-            DashboardServer.handleChargingRequest(exchange);
+            // Requirement (e): Enter synchronized critical section
+            handleSynchronizedRequest(exchange);
 
         } catch (InterruptedException e) {
 
@@ -55,6 +59,7 @@ public class StationController {
         } finally {
 
             if (lockAcquired) {
+
                 lockManager.unlock();
 
                 System.out.println(
@@ -63,5 +68,17 @@ public class StationController {
                 );
             }
         }
+    }
+
+    // Requirement (e): Synchronized critical section
+    private static synchronized void handleSynchronizedRequest(
+            HttpExchange exchange) throws Exception {
+
+        System.out.println(
+                "Entered synchronized critical section: "
+                        + Thread.currentThread().getName()
+        );
+
+        DashboardServer.handleChargingRequest(exchange);
     }
 }

@@ -147,6 +147,92 @@ public class DashboardServer {
                 sendJson(exchange, 200, threadData);
             });
 
+
+            server.createContext("/api/analytics", exchange -> {
+
+                setCorsHeaders(exchange);
+
+                if (exchange.getRequestMethod().equals("OPTIONS")) {
+                    exchange.sendResponseHeaders(204, -1);
+                    exchange.close();
+                    return;
+                }
+
+                if (!exchange.getRequestMethod().equals("GET")) {
+                    sendJson(exchange, 405, Map.of(
+                            "error", "Method not allowed"
+                    ));
+                    return;
+                }
+
+                try {
+
+                    // Retrieve actual charging history once
+                    List<ChargingAnalytics.ChargingRecord> records =
+                            ChargingAnalytics.getChargingHistory();
+
+                    // Perform sequential analysis
+                    ChargingAnalytics.AnalyticsResult sequential =
+                            ChargingAnalytics.analyzeSequential(records);
+
+                    // Perform parallel analysis
+                    ChargingAnalytics.AnalyticsResult parallel =
+                            ChargingAnalytics.analyzeParallel(records);
+
+                    // Analyse session status using Parallel Stream
+                    Map<String, Long> sessionsByStatus =
+                            new ChargingAnalytics().analyzeSessionsByStatusParallel(records);
+
+                    // Calculate total charging progress using Parallel Stream Reduction
+                    int totalChargingProgress =
+                            new ChargingAnalytics().calculateTotalChargingProgressParallel(records);
+
+                    // Calculate completed charging progress using Parallel Stream Pipeline
+                    int completedChargingProgress =
+                            new ChargingAnalytics().calculateCompletedChargingProgressParallel(records);
+
+                    // Prepare JSON response
+                    Map<String, Object> analytics = new LinkedHashMap<>();
+
+                    analytics.put("totalRecords", records.size());
+
+                    analytics.put("sessionsByStatus", sessionsByStatus);
+
+                    analytics.put("totalChargingProgress", totalChargingProgress);
+
+                    analytics.put("completedChargingProgress", completedChargingProgress);
+
+                    analytics.put("sequential", Map.of(
+                            "totalSessions", sequential.getTotalSessions(),
+                            "completedSessions", sequential.getCompletedSessions(),
+                            "activeSessions", sequential.getActiveSessions(),
+                            "averageProgress", sequential.getAverageProgress(),
+                            "uniqueVehicles", sequential.getUniqueVehicles(),
+                            "processingTimeMs", sequential.getProcessingTimeMs()
+                    ));
+
+                    analytics.put("parallel", Map.of(
+                            "totalSessions", parallel.getTotalSessions(),
+                            "completedSessions", parallel.getCompletedSessions(),
+                            "activeSessions", parallel.getActiveSessions(),
+                            "averageProgress", parallel.getAverageProgress(),
+                            "uniqueVehicles", parallel.getUniqueVehicles(),
+                            "processingTimeMs", parallel.getProcessingTimeMs()
+                    ));
+
+                    sendJson(exchange, 200, analytics);
+
+                } catch (Exception e) {
+
+                    e.printStackTrace();
+
+                    sendJson(exchange, 500, Map.of(
+                            "error", "Unable to retrieve charging analytics"
+                    ));
+                }
+            });
+
+
             AtomicReference<Exception> startupError = new AtomicReference<>();
 
             Thread recoveryThread = new Thread(() -> {
@@ -198,6 +284,7 @@ public class DashboardServer {
             System.out.println("Dashboard: http://localhost:8080/api/dashboard");
             System.out.println("Requests:  http://localhost:8080/api/requests");
             System.out.println("Threads:   http://localhost:8080/api/threads");
+            System.out.println("Analytics: http://localhost:8080/api/analytics");
             System.out.println("==================================");
 
         } catch (Exception e) {
@@ -698,6 +785,7 @@ public class DashboardServer {
                         ));
             }
 
+
             // 4. Retrieve waiting queue information
             List<Map<String, Object>> waitingQueue = new ArrayList<>();
 
@@ -711,10 +799,8 @@ public class DashboardServer {
 
                     vehicle.put("queueId", result.getInt("queue_id"));
                     vehicle.put("vehicleId", result.getString("vehicle_id"));
-                    vehicle.put("queuePosition",
-                            result.getInt("queue_position"));
-                    vehicle.put("vehicleType",
-                            result.getString("vehicle_type"));
+                    vehicle.put("queuePosition", result.getInt("queue_position"));
+                    vehicle.put("vehicleType", result.getString("vehicle_type"));
                     vehicle.put("chargingType",
                             result.getString("preferred_charging_type"));
 
@@ -723,51 +809,49 @@ public class DashboardServer {
             }
 
             data.put("waitingQueue", waitingQueue);
-        }
 
+            // 5. Retrieve recent station activities
+            List<Map<String, Object>> activities = new ArrayList<>();
 
-        List<Map<String, Object>> activities = new ArrayList<>();
-
-        String activitySql = """
-        SELECT
-            activity_id,
-            vehicle_id,
-            activity_type,
-            description,
-            created_at
-        FROM station_activities
-        ORDER BY created_at DESC, activity_id DESC
-        """;
-
-        try (Connection activityConnection = DatabaseConnection.getConnection()) {
-
-            if (activityConnection == null) {
-                throw new SQLException("Database connection unavailable.");
-            }
+            String activitySql = """
+                    SELECT
+                        activity_id,
+                        vehicle_id,
+                        activity_type,
+                        description,
+                        created_at
+                    FROM station_activities
+                    ORDER BY created_at DESC, activity_id DESC
+                    """;
 
             try (PreparedStatement statement =
-                         activityConnection.prepareStatement(activitySql);
+                         connection.prepareStatement(activitySql);
                  ResultSet result = statement.executeQuery()) {
 
                 while (result.next()) {
 
                     Map<String, Object> activity = new LinkedHashMap<>();
 
-                    activity.put("activityId", result.getInt("activity_id"));
-                    activity.put("vehicleId", result.getString("vehicle_id"));
-                    activity.put("activityType", result.getString("activity_type"));
-                    activity.put("description", result.getString("description"));
-                    activity.put("createdAt", result.getTimestamp("created_at").toString());
+                    activity.put("activityId",
+                            result.getInt("activity_id"));
+                    activity.put("vehicleId",
+                            result.getString("vehicle_id"));
+                    activity.put("activityType",
+                            result.getString("activity_type"));
+                    activity.put("description",
+                            result.getString("description"));
+                    activity.put("createdAt",
+                            result.getTimestamp("created_at").toString());
 
                     activities.add(activity);
                 }
             }
+
+            data.put("activities", activities);
         }
 
-        data.put("activities", activities);
-
-
         return data;
+
     }
 
 

@@ -59,6 +59,11 @@
                 <span>Waiting Queue</span>
             </a>
 
+            <a href="#analytics" class="menu-link">
+                <i data-lucide="chart-no-axes-combined"></i>
+                <span>Charging Analytics</span>
+            </a>
+
             <a href="#activities" class="menu-link">
                 <i data-lucide="activity"></i>
                 <span>Recent Activities</span>
@@ -299,6 +304,63 @@
 
         </section>
 
+        <!-- CHARGING ANALYTICS -->
+        <section class="panel analytics-panel" id="analytics">
+
+            <div class="panel-header">
+                <div>
+                    <h3>Charging Analytics</h3>
+                    <p>Analyse charging history using sequential and parallel processing.</p>
+                </div>
+            </div>
+
+            <div class="analytics-summary">
+
+                <div class="analytics-card">
+                    <span>Total Sessions</span>
+                    <h2 id="analytics-total-sessions">--</h2>
+                </div>
+
+                <div class="analytics-card">
+                    <span>Unique Vehicles</span>
+                    <h2 id="analytics-unique-vehicles">--</h2>
+                </div>
+
+                <div class="analytics-card">
+                    <span>Completed Sessions</span>
+                    <h2 id="analytics-completed">--</h2>
+                </div>
+
+                <div class="analytics-card">
+                    <span>Active Sessions</span>
+                    <h2 id="analytics-active">--</h2>
+                </div>
+
+            </div>
+
+            <div class="analytics-comparison">
+
+                <div class="analytics-result">
+                    <h4>Sequential Stream</h4>
+                    <p>Processing Time</p>
+                    <strong id="sequential-time">-- ms</strong>
+                </div>
+
+                <div class="analytics-result">
+                    <h4>Parallel Stream</h4>
+                    <p>Processing Time</p>
+                    <strong id="parallel-time">-- ms</strong>
+                </div>
+
+                <div class="analytics-result">
+                    <h4>Average Charging Progress</h4>
+                    <p>Across all sessions</p>
+                    <strong id="analytics-average-progress">--%</strong>
+                </div>
+
+            </div>
+
+        </section>
 
         <!-- RECENT ACTIVITIES -->
         <section class="panel activities-panel" id="activities">

@@ -96,6 +96,60 @@ async function loadDashboardData() {
 
 }
 
+// =================================
+// CHARGING ANALYTICS
+// =================================
+
+async function loadAnalyticsData() {
+
+    try {
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/analytics`
+        );
+
+        if (!response.ok) {
+            throw new Error("Failed to load charging analytics.");
+        }
+
+        const data = await response.json();
+
+        // Overall statistics
+        document.getElementById("analytics-total-sessions").textContent =
+            data.sequential.totalSessions;
+
+        document.getElementById("analytics-unique-vehicles").textContent =
+            data.sequential.uniqueVehicles;
+
+        document.getElementById("analytics-completed").textContent =
+            data.sequential.completedSessions;
+
+        document.getElementById("analytics-active").textContent =
+            data.sequential.activeSessions;
+
+        // Processing time comparison
+        document.getElementById("sequential-time").textContent =
+            `${Number(data.sequential.processingTimeMs).toFixed(4)} ms`;
+
+        document.getElementById("parallel-time").textContent =
+            `${Number(data.parallel.processingTimeMs).toFixed(4)} ms`;
+
+        // Average charging progress
+        // Average charging progress
+        const averageProgress = Number(
+            data.sequential.averageProgress
+        ) || 0;
+
+        document.getElementById("analytics-average-progress").textContent =
+            `${Math.round(averageProgress)}%`;
+
+    } catch (error) {
+
+        console.error("Analytics error:", error);
+
+    }
+
+}
 
 // Display charging ports
 function displayChargingPorts(ports) {
@@ -881,10 +935,15 @@ if (allPortsGrid) {
 
 // Initial dashboard loading
 loadDashboardData();
+loadAnalyticsData();
 
 
 // Refresh dashboard every 3 seconds
 setInterval(loadDashboardData, 3000);
+
+
+// Refresh analytics every 30 seconds
+setInterval(loadAnalyticsData, 5000);
 
 
 // Initialize Lucide icons
@@ -901,6 +960,7 @@ const navigationSections = [
     document.getElementById("dashboard"),
     document.getElementById("charging-ports"),
     document.getElementById("waiting-queue"),
+    document.getElementById("analytics"),
     document.getElementById("activities")
 ];
 

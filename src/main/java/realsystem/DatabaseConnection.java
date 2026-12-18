@@ -1,3 +1,4 @@
+
 package realsystem;
 
 import java.sql.Connection;
@@ -11,6 +12,12 @@ public class DatabaseConnection {
     private static final String PASSWORD = System.getenv("DB_PASSWORD");
 
     public static Connection getConnection() {
+
+        if (URL == null || USER == null || PASSWORD == null) {
+            throw new RuntimeException(
+                    "Database environment variables are not configured!"
+            );
+        }
 
         try {
             Connection connection = DriverManager.getConnection(
@@ -27,6 +34,12 @@ public class DatabaseConnection {
     }
 
     public static void main(String[] args) {
-        getConnection();
+
+        try (Connection connection = getConnection()) {
+            System.out.println("Database connection test successful!");
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 }
